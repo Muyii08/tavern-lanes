@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tavern Lanes: play console</title>
+<style>
+:root{--bg:#f3f7ff;--card:#fff;--ink:#0b1220;--mut:#4a5d80;--line:#c9d6ee;--acc:#1d6fe0;--accink:#fff;--code:#eaf1ff;--l1:#3b82f6;--l2:#06b6d4;--l3:#6366f1;--ok:#17855a;--bad:#d6455d}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#111c33;--ink:#e8f0ff;--mut:#9fb3d6;--line:#25406b;--acc:#38bdf8;--accink:#0b1220;--code:#0b1220;--ok:#34d399;--bad:#fb7185}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,Segoe UI,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 16px 56px}
+h1{font-family:Fraunces,Georgia,serif;font-size:36px;line-height:42px;margin:0}
+.sub{color:var(--mut);margin:4px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 12px}
+.seg{display:flex;gap:8px}
+.seg button,.steps button{flex:1;padding:10px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px inherit;cursor:pointer}
+.seg button.on,.steps button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.steps{display:flex;gap:6px;margin-bottom:14px}
+.steps button{font-size:13px;padding:10px 4px}
+.steps button.done:not(.on){border-color:var(--acc)}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.field{flex:1;min-width:130px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button,.sq{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 18px inherit;cursor:pointer}
+.stepper b{min-width:32px;text-align:center;font-size:22px}
+.lanes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.lane{border:2px solid var(--c);border-radius:14px;padding:12px 8px;text-align:center}
+.lane span{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--c);font-weight:700;margin-bottom:8px}
+.lane .stepper{justify-content:center}
+.meter{height:10px;border-radius:6px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin:14px 0 6px}
+.meter i{display:block;height:100%;background:var(--acc);width:0}
+.note{font-size:14px;color:var(--mut)}
+.note.ok{color:var(--ok)}.note.bad{color:var(--bad)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.presets button{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px inherit;cursor:pointer}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0;overflow-x:auto;white-space:pre-wrap;word-break:break-all;font:13px/1.5 ui-monospace,Consolas,monospace}
+.go{background:var(--acc);color:var(--accink);border:0;border-radius:10px;padding:12px 18px;font:700 15px inherit;cursor:pointer;width:100%}
+.hash{font:12px ui-monospace,Consolas,monospace;word-break:break-all;color:var(--mut)}
+h3{margin:0 0 4px;font-size:20px}
+a{color:var(--acc)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Tavern Lanes</h1>
+<p class="sub">Play console. Pick your seat, set your bet, copy the command into the terminal.</p>
+
+<div class="card">
+<h2>Seat</h2>
+<div class="seg"><button id="p1">Player 1</button><button id="p2">Player 2</button></div>
+<div class="row" style="margin-top:12px">
+<div class="field"><label>Table</label><div class="stepper"><button class="sq" id="tm">−</button><b id="tv">0</b><button class="sq" id="tp">+</button></div></div>
+<div class="field"><label for="key">Key name in the terminal</label><input id="key"></div>
+</div>
+</div>
+
+<div class="steps" id="steps">
+<button data-s="1">1 Create</button><button data-s="2">2 Join</button><button data-s="3">3 Lock in</button><button data-s="4">4 Reveal</button><button data-s="5">5 Watch</button>
+</div>
+
+<div class="card" id="lanesCard">
+<h2>Your secret bet: 10 coins</h2>
+<div class="lanes">
+<div class="lane" style="--c:var(--l1)"><span>Left</span><div class="stepper"><button data-l="0" data-d="-1">−</button><b id="n0">0</b><button data-l="0" data-d="1">+</button></div></div>
+<div class="lane" style="--c:var(--l2)"><span>Middle</span><div class="stepper"><button data-l="1" data-d="-1">−</button><b id="n1">0</b><button data-l="1" data-d="1">+</button></div></div>
+<div class="lane" style="--c:var(--l3)"><span>Right</span><div class="stepper"><button data-l="2" data-d="-1">−</button><b id="n2">0</b><button data-l="2" data-d="1">+</button></div></div>
+</div>
+<div class="meter"><i id="bar"></i></div>
+<div class="note" id="left"></div>
+<div class="presets" id="presets"><button data-p="4,3,3">Balanced</button><button data-p="6,2,2">Left rush</button><button data-p="2,6,2">Middle heavy</button><button data-p="2,2,6">Right rush</button><button data-p="r">Random</button></div>
+<div class="row" style="margin-top:14px">
+<div class="field"><label for="salt">Secret word (8+ characters). Keep it for the reveal.</label><input id="salt"></div>
+<button class="sq" id="rs" title="New random word" style="width:auto;padding:0 12px;font-size:13px">New word</button>
+</div>
+<div class="hash" id="hash" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+<h2 id="stepName"></h2>
+<h3 id="stepTitle"></h3>
+<p class="note" id="stepText"></p>
+<div class="note bad" id="warn"></div>
+<pre id="cmd"></pre>
+<button class="go" id="copy">Copy command</button>
+<p class="note" style="margin-top:12px">Paste it in the Codespace terminal and enter your key’s password. Wait for “OK!” before the next step. <a id="link" href="#" target="_blank" rel="noopener">Open the table page</a></p>
+</div>
+</main>
+<script>
+var P="gno.land/r/g1t0wn75kzjrjm3968e50tw9uy865vhfhyt4k3df/tavernlanes",R="https://rpc.onyx.testnets.gno.land:443";
+var GAS="-gas-fee 2000000ugnot -gas-wanted 20000000 -broadcast -chainid onyx-1 -remote "+R;
+var W=["amber","copper","lantern","barrel","falcon","willow","ember","cobalt","harbor","maple"];
+var S={player:1,id:0,key:"deployer2",lanes:[4,3,3],salt:"",step:1,seen:{}};
+function $(i){return document.getElementById(i)}
+function rw(){return W[Math.floor(Math.random()*W.length)]+"-"+W[Math.floor(Math.random()*W.length)]+"-"+Math.floor(Math.random()*900+100)}
+try{var o=JSON.parse(localStorage.getItem("tl-console"));if(o&&o.lanes&&o.lanes.length===3)S=o}catch(e){}
+if(!S.salt)S.salt=rw();
+function save(){try{localStorage.setItem("tl-console",JSON.stringify(S))}catch(e){}}
+async function sha(t){var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}
+var T=[
+["Step 1 of 5","Open a table","Player 1 only. This creates a new table and gives it the next number."],
+["Step 2 of 5","Sit down","Player 2 only. Use the table number Player 1 got."],
+["Step 3 of 5","Lock in your bet","Both players. Your bet is hidden behind a hash, so nobody can see it or change it."],
+["Step 4 of 5","Reveal","Both players, once both have locked in. The lanes and word must match step 3."],
+["Step 5 of 5","Watch the duel","See the round result on the table page. Win 2 or more lanes to win the round, first to 3 rounds wins."]
+];
+async function draw(){
+  var l=S.lanes,sum=l[0]+l[1]+l[2],salt=S.salt,id=S.id;
+  $("p1").className=S.player===1?"on":"";$("p2").className=S.player===2?"on":"";
+  $("tv").textContent=id;$("key").value=S.key;
+  document.querySelectorAll("#steps button").forEach(function(b){var n=+b.dataset.s;b.className=(n===S.step?"on ":"")+(S.seen[n]?"done":"")});
+  for(var i=0;i<3;i++)$("n"+i).textContent=l[i];
+  $("bar").style.width=(sum*10)+"%";
+  var n=$("left");
+  if(sum===10){n.className="note ok";n.textContent="All 10 coins placed."}
+  else if(sum<10){n.className="note";n.textContent=(10-sum)+" coin"+(10-sum===1?"":"s")+" left to place."}
+  else{n.className="note bad";n.textContent=(sum-10)+" too many. Remove some coins."}
+  $("salt").value=salt;
+  var h=await sha(l[0]+","+l[1]+","+l[2]+":"+salt);
+  $("hash").textContent="Hidden hash: "+h;
+  $("lanesCard").className="card"+((S.step===3||S.step===4)?"":" hide");
+  var t=T[S.step-1];
+  $("stepName").textContent=t[0];$("stepTitle").textContent=t[1];$("stepText").textContent=t[2];
+  var key=S.key.trim()||"deployer2",c="",w="";
+  var call=function(fn,a){return 'gnokey maketx call -pkgpath "'+P+'" -func '+fn+(a?" "+a:"")+" "+GAS+" "+key};
+  if(S.step===1){c=call("CreateGame","");if(S.player===2)w="Only Player 1 does this step."}
+  if(S.step===2){c=call("JoinGame","-args "+id);if(S.player===1)w="Only Player 2 does this step."}
+  if(S.step===3){c=call("Commit","-args "+id+' -args "'+h+'"')}
+  if(S.step===4){c=call("Reveal","-args "+id+" -args "+l[0]+" -args "+l[1]+" -args "+l[2]+' -args "'+salt+'"')}
+  if(S.step===5){c='gnokey query vm/qrender -data "'+P+":game/"+id+'" -remote '+R}
+  if((S.step===3||S.step===4)&&sum!==10){w="Place exactly 10 coins first.";c="";}
+  if((S.step===3||S.step===4)&&salt.length<8){w="The secret word needs at least 8 characters.";c=""}
+  $("warn").textContent=w;$("cmd").textContent=c||"(waiting for a valid bet)";
+  $("copy").disabled=!c;
+  $("link").href="https://onyx.testnets.gno.land/r/g1t0wn75kzjrjm3968e50tw9uy865vhfhyt4k3df/tavernlanes:game/"+id;
+  save();
+}
+function seat(p){S.player=p;S.key=p===1?"deployer2":"deployer3";draw()}
+$("p1").onclick=function(){seat(1)};$("p2").onclick=function(){seat(2)};
+$("tm").onclick=function(){S.id=Math.max(0,S.id-1);draw()};$("tp").onclick=function(){S.id=S.id+1;draw()};
+$("key").oninput=function(){S.key=this.value;draw()};
+$("salt").oninput=function(){S.salt=this.value;draw()};
+$("rs").onclick=function(){S.salt=rw();draw()};
+document.querySelectorAll("#steps button").forEach(function(b){b.onclick=function(){S.step=+b.dataset.s;draw()}});
+document.querySelectorAll("[data-l]").forEach(function(b){b.onclick=function(){
+  var i=+b.dataset.l,d=+b.dataset.d,sum=S.lanes[0]+S.lanes[1]+S.lanes[2];
+  if(d>0&&sum>=10)return;if(d<0&&S.lanes[i]<=0)return;S.lanes[i]+=d;draw()}});
+document.querySelectorAll("[data-p]").forEach(function(b){b.onclick=function(){
+  var p=b.dataset.p;
+  if(p==="r"){var a=Math.floor(Math.random()*11),c=Math.floor(Math.random()*(11-a));S.lanes=[a,c,10-a-c]}
+  else S.lanes=p.split(",").map(Number);
+  draw()}});
+$("copy").onclick=function(){
+  var el=$("cmd"),t=el.textContent,b=this;
+  S.seen[S.step]=true;
+  var done=function(){var o="Copy command";b.textContent="Copied. Now paste it in the terminal";setTimeout(function(){b.textContent=o},1800);draw()};
+  var sel=function(){var s=window.getSelection(),r=document.createRange();r.selectNodeContents(el);s.removeAllRanges();s.addRange(r)};
+  try{navigator.clipboard.writeText(t).then(done,function(){sel();done()})}catch(e){sel();done()}
+};
+draw();
+</script>
+</body>
+</html>
